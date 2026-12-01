@@ -145,6 +145,15 @@ services:
     command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru
     volumes:
       - nocodb-redis-data:/data
+    # Healthcheck (2026-12-01, Coolify health phase 1): redis-cli ships in redis:7-alpine. Redis has no public
+    # router, so an unhealthy state only flags it (alert ContainerUnhealthy in sb-infrastructure); nocodb's
+    # depends_on stays service_started so a slow redis start never blocks the NocoDB deploy.
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
     networks:
       - default
 
